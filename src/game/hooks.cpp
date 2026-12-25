@@ -513,7 +513,10 @@ static uint32_t RaceHz() {
 // takes them. Above 60 frames run with no step (half of them at 120), and a shift pressed in one was gone by the next
 // poll: headless at 144, 14 of 40 shifts taken (Harry's report: about half at 120, a third at 144). At 60 a late clock
 // can leave a frame without a step too. So from 60 the polls' presses are kept until the controls take the shifts, for
-// as many polls as can pass without a step (presses while paused expire): 40 of 40. PGR2_SHIFT_LATCH=0 turns it off.
+// as many polls as can pass without a step: 40 of 40. PGR2_SHIFT_LATCH=0 turns it off.
+// Only presses made while the player drives are kept: the button that skips the flight over the city before the start
+// or picks Continue in the pause menu may be a shift too (layout 2 has shift down on A). Without the latch that press
+// is gone by the first step after it; kept, it shifted there, into reverse on the grid.
 namespace {
 constexpr uint32_t kPads = 0x457768;
 uint32_t g_kept[4];
@@ -528,6 +531,13 @@ bool ShiftLatch() {
     }();
     return on;
 }
+
+// the player drives in this frame: a race (0x49E110), the pause menu not up (0x4863C0), the flight before the start
+// over (its time left, 0x3837D4 ms less 0x3837D8 s: the test 0xD90F0 lets the cars step by)
+bool Drives() {
+    return kernel::G<uint8_t>(0x49E110) && !kernel::G<uint8_t>(0x4863C0) &&
+           int32_t(kernel::R32(0x3837D4)) <= int32_t(kernel::G<float>(0x3837D8) * 1000.0f);
+}
 }  // namespace
 
 X86_EXTERN_FUNC(__imp__sub_001375D0);
@@ -536,9 +546,11 @@ X86_FUNC(sub_001375D0) {
     __imp__sub_001375D0(ctx, base);
     if (!ShiftLatch() || pads != kPads) return;
     const uint32_t keep = ((RaceHz() ? RaceHz() : 60) + 59) / 60 + 1;
+    const bool drives = Drives();
     for (uint32_t d = 0; d < 4; d++) {
         uint32_t pressed = kernel::R32(kPads + d * 0x124 + 0xBBC);
-        if (pressed) g_kept[d] |= pressed, g_age[d] = 0;
+        if (!drives) g_kept[d] = 0;
+        else if (pressed) g_kept[d] |= pressed, g_age[d] = 0;
         else if (++g_age[d] >= keep) g_kept[d] = 0;
     }
 }

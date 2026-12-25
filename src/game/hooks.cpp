@@ -776,3 +776,18 @@ X86_FUNC(sub_001388F0) {
     logx::Flush();
     __imp__sub_001388F0(ctx, base);
 }
+
+// The sound thread's command queue is a ring of 1024 ints (+4 the ring, +8 how many ints, +0xC read, +0x10 written; made
+// in 0x12E240, emptied by 0x129C80), and whoever writes to it does not check for room. Twelve minutes on the
+// Nordschleife with eight cars fill it to 514 at 30 frames a second, 642 at 60 and 779 at 144; once it runs over, the
+// thread takes ints out of the middle of a command and calls or reads what they happen to be (a crash at 0x129D46).
+// Sixteen times the room. The size is set just before the ring is allocated, with the queue in ebp.
+X86_EXTERN_FUNC(__imp__sub_001B2EE9);
+X86_FUNC(sub_001B2EE9) {  // operator new
+    if (kernel::R32(ctx.esp) == 0x12E2ED && kernel::R32(ctx.esp + 4) == 0x1000 && kernel::R32(ctx.ebp + 8) == 0x400) {
+        kernel::W32(ctx.esp + 4, 0x10000);
+        kernel::W32(ctx.ebp + 8, 0x4000);
+        LOGR("pgr2: the sound thread's command queue holds %u", kernel::R32(ctx.ebp + 8));
+    }
+    __imp__sub_001B2EE9(ctx, base);
+}

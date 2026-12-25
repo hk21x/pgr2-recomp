@@ -238,7 +238,7 @@ const std::vector<Row> kGame = {
          race_fps = kRaceFps[i];
          RaiseFrameCap();
      }},
-    {u"Draw Distance", u"How far the race cameras see. Next race on.",
+    {u"Draw Distance", u"How far the race cameras see. At once.",
      [] { return Choices{u"50%", u"75%", u"100%", u"150%", u"200%", u"300%", u"400%"}; },
      [] { return Nearest(kDraw, draw_distance_percent); },
      [](uint32_t i) { draw_distance_percent = kDraw[i]; }},

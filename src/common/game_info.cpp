@@ -78,7 +78,7 @@ const app::GameInfo app::kGame = {
                 {"fov_percent", nullptr, &pgr2::fov_percent, "Race camera field of view (%)",
                  "100 is the console's; 50 to 200, at once."},
                 {"draw_distance_percent", nullptr, &pgr2::draw_distance_percent, "Draw distance (%)",
-                 "100 is the console's; 25 to 400, from the next race. Experimental: most streets end before it."},
+                 "100 is the console's; 25 to 400, at once. Experimental: most streets end before it."},
                 {"race_fps", nullptr, &pgr2::race_fps, "Race frame rate",
                  "30 (the console's), 60, 90, 120 or 144; at the next start. Same physics. Above 60 busy streets dip on most CPUs."},
                 {"dlc", &pgr2::dlc, nullptr, "Xbox Live DLC cities (experimental)",

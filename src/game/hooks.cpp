@@ -223,35 +223,43 @@ void ApplyFov() {
 
 // draw_distance_percent: how far the race cameras see. Cities.Ini gives every city DrawDistance = 3000, kept in the
 // city table (0x68 bytes a city from 0x30D670, the distance at +0x48; 17 cities); race setup (0x1808C0) copies the
-// city's into 0x49DFDC (2000 in one mode) and the race camera (0x1859A0) makes it its far plane, times 1, 0.75 or 0.25
-// by view; other cameras (0x1857F0) read the table. Both are scaled; a value that is not the one written last is the
-// game's own.
-struct Scaled {
-    float original = 0, written = 0;
-    void Apply(uint32_t va, uint32_t pct) {
-        float cur;
-        std::memcpy(&cur, &kernel::G<uint32_t>(va), 4);
-        if (cur != written) original = cur;
-        float f = original * float(pct) / 100;
-        if (f != cur) std::memcpy(&kernel::G<uint32_t>(va), &f, 4);
-        written = f;
-    }
-};
-uint32_t DrawPercent() { return std::clamp<uint32_t>(pgr2::draw_distance_percent, 25, 400); }
-
-void ApplyDrawDistance() {
-    static Scaled cities[17];
+// city's into 0x49DFDC (2000 in one mode). A race camera makes one of the two its far plane every frame (0x1859A0),
+// times 1, 0.75 or 0.25 by view; a camera being set up (0x1857F0) reads the table. Both are scaled only while one of
+// these reads them: with the table scaled for good the copy was made from the scaled distance and then scaled again
+// (200% drew to 400%, 50% to 25%).
+uint32_t DrawPercent() {
     static uint32_t logged = 100;
-    uint32_t pct = DrawPercent();
-    for (int i = 0; i < 17; i++) cities[i].Apply(0x30D6B8 + i * 0x68, pct);
-    if (pct != logged) LOGR("pgr2: draw distance %u%% (%g)", pct, cities[0].written);
-    logged = pct;
+    uint32_t pct = std::clamp<uint32_t>(pgr2::draw_distance_percent, 25, 400);
+    if (pct != logged) LOGR("pgr2: draw distance %u%%", pct);
+    return logged = pct;
+}
+
+class ScaledDistance {
+public:
+    explicit ScaledDistance(uint32_t va) : va_(va), kept_(va ? kernel::R32(va) : 0) {
+        float f;
+        std::memcpy(&f, &kept_, 4);
+        f *= float(DrawPercent()) / 100;
+        if (va_) std::memcpy(&kernel::G<uint32_t>(va_), &f, 4);
+    }
+    ~ScaledDistance() {
+        if (va_) kernel::W32(va_, kept_);
+    }
+    ScaledDistance(const ScaledDistance&) = delete;
+    ScaledDistance& operator=(const ScaledDistance&) = delete;
+
+private:
+    uint32_t va_, kept_;
+};
+// the entry of the city raced in (0x38317C), 0 without one
+uint32_t CityDistance() {
+    const uint32_t city = kernel::R32(0x38317C);
+    return city < 17 ? 0x30D6B8 + city * 0x68 : 0;
 }
 
 X86_EXTERN_FUNC(__imp__sub_001859A0);
 X86_FUNC(sub_001859A0) {
-    static Scaled race;
-    race.Apply(0x49DFDC, DrawPercent());
+    const ScaledDistance city(CityDistance()), race(0x49DFDC);
     __imp__sub_001859A0(ctx, base);
 }
 
@@ -362,7 +370,10 @@ X86_FUNC(sub_001857F0) {
     uint32_t cam = ctx.ecx;
     int32_t x = int32_t(kernel::R32(ctx.esp + 4)), w = int32_t(kernel::R32(ctx.esp + 12));
     uint32_t given = kernel::R32(ctx.esp + 0x1C);
-    __imp__sub_001857F0(ctx, base);
+    {
+        const ScaledDistance city(CityDistance());
+        __imp__sub_001857F0(ctx, base);
+    }
     narrowed.erase(cam);
     views.erase(cam);
     if (given) return;
@@ -480,7 +491,6 @@ X86_FUNC(sub_000D90F0) {
     if (pgr2::hide_hud || was) kernel::G<uint8_t>(0x291A24) = pgr2::hide_hud ? 1 : 0;
     was = pgr2::hide_hud;
     pgr2::ApplySettingsEntry();
-    ApplyDrawDistance();
     Pillarbox();
     ApplyAspect();
     __imp__sub_000D90F0(ctx, base);

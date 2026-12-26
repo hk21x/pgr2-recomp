@@ -11,7 +11,7 @@
 void InstallDrawFilter();  // src/game/draw_filter.cpp
 
 namespace pgr2 {
-extern bool skip_intro, hide_hud, dlc;
+extern bool skip_intro, hide_hud, dlc, ghosts_ahead;
 extern uint32_t fov_percent, draw_distance_percent;
 std::vector<achievements::Def> AchievementSet();    // src/game/achievement_set.cpp
 void WheelFeel(input::WheelFeel& feel);             // src/game/wheel_feel.cpp
@@ -43,6 +43,7 @@ void Init() {
     if (const char* e = std::getenv("PGR2_SKIP_INTRO"); e && *e == '1') pgr2::skip_intro = true;
     if (const char* e = std::getenv("PGR2_DLC"); e && *e == '1') pgr2::dlc = true;
     if (const char* e = std::getenv("PGR2_HIDE_HUD"); e && *e == '1') pgr2::hide_hud = true;
+    if (const char* e = std::getenv("PGR2_GHOSTS")) pgr2::ghosts_ahead = *e == '1';
     if (const char* e = std::getenv("PGR2_FOV")) pgr2::fov_percent = uint32_t(std::atoi(e));
     if (const char* e = std::getenv("PGR2_DRAW")) pgr2::draw_distance_percent = uint32_t(std::atoi(e));
     InstallDrawFilter();  // after the options: the DLC setting picks its part
@@ -54,6 +55,7 @@ namespace pgr2 {
 uint32_t race_fps = 30;  // the frame rate of races, 30 as on the console (src/game/hooks.cpp)
 bool skip_intro = false;  // no intro movies at start (src/game/hooks.cpp)
 bool hide_hud = false;    // no race HUD, for screenshots (src/game/hooks.cpp)
+bool ghosts_ahead = false;  // ghosts show only from a car's length ahead of the player (src/game/ghosts.cpp)
 uint32_t fov_percent = 100;  // the race cameras' field of view, percent of the console's (src/game/hooks.cpp)
 uint32_t draw_distance_percent = 100;  // how far the race cameras see, percent of the console's (src/game/hooks.cpp)
 bool dlc = false;  // the Xbox Live city packs in T:\$C, on the disc's game (src/game/dlc.cpp)
@@ -75,6 +77,8 @@ const app::GameInfo app::kGame = {
     // game settings kept in the settings file
     .options = {{"skip_intro", &pgr2::skip_intro, nullptr, "Skip intro movies", "At the next start."},
                 {"hide_hud", &pgr2::hide_hud, nullptr, "Hide the race HUD", "For screenshots and replays; at once."},
+                {"ghosts_ahead", &pgr2::ghosts_ahead, nullptr, "Ghosts only ahead",
+                 "Ghosts fade in one to two car lengths ahead of you, so none hides the road; at once."},
                 {"fov_percent", nullptr, &pgr2::fov_percent, "Race camera field of view (%)",
                  "100 is the console's; 50 to 200, at once."},
                 {"draw_distance_percent", nullptr, &pgr2::draw_distance_percent, "Draw distance (%)",

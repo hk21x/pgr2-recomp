@@ -32,7 +32,7 @@
 
 namespace pgr2 {
 
-extern bool skip_intro, dlc, hide_hud;
+extern bool skip_intro, dlc, hide_hud, ghosts_ahead;
 extern uint32_t race_fps;
 void RaiseFrameCap();
 extern uint32_t fov_percent, draw_distance_percent;
@@ -250,6 +250,10 @@ const std::vector<Row> kGame = {
      [] { return Choices{u"Shown", u"Hidden"}; },
      [] { return uint32_t(hide_hud); },
      [](uint32_t i) { hide_hud = i != 0; }},
+    {u"Ghosts", u"Ahead: hidden until they are a car length or two ahead of you.",
+     [] { return Choices{u"Always", u"Ahead"}; },
+     [] { return uint32_t(ghosts_ahead); },
+     [](uint32_t i) { ghosts_ahead = i != 0; }},
     {u"Skip Intro", u"No intro movies. At the next start.", OnOff,
      [] { return uint32_t(skip_intro); },
      [](uint32_t i) { skip_intro = i != 0; }},

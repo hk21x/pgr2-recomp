@@ -516,7 +516,8 @@ static uint32_t RaceHz() {
 // as many polls as can pass without a step: 40 of 40. PGR2_SHIFT_LATCH=0 turns it off.
 // Only presses made while the player drives are kept: the button that skips the flight over the city before the start
 // or picks Continue in the pause menu may be a shift too (layout 2 has shift down on A). Without the latch that press
-// is gone by the first step after it; kept, it shifted there, into reverse on the grid.
+// is gone by the first step after it; kept, it shifted there, into reverse on the grid. Retry on the result page, where
+// the flight is over too, starts the race again a few frames later: its setup (0xF14E0) drops what is kept.
 namespace {
 constexpr uint32_t kPads = 0x457768;
 uint32_t g_kept[4];
@@ -631,6 +632,7 @@ X86_FUNC(sub_00116C20) {
 // 0x39B318 + player x 0x2498, which 0x17C50 reads when it builds the car)
 X86_EXTERN_FUNC(__imp__sub_000F14E0);
 X86_FUNC(sub_000F14E0) {
+    for (uint32_t& kept : g_kept) kept = 0;  // the press that chose Retry
     static const long route = [] {
         const char* e = std::getenv("PGR2_ROUTE");
         long r = e && *e ? std::strtol(e, nullptr, 0) : -1;

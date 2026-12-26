@@ -143,6 +143,9 @@ extern bool skip_intro, hide_hud;
 extern uint32_t race_fps;
 extern uint32_t fov_percent, draw_distance_percent;
 void ApplySettingsEntry();  // src/game/settings_entry.cpp
+void BlurStep(uint32_t clock);  // src/game/motion_blur.cpp, with the next two
+void ViewBegins(uint32_t view);
+void ViewDrawn(X86Context& ctx, uint32_t view);
 }
 
 // the intro movies are 640x480 4:3 pictures the XMV player draws as one screen quad from a YUY2 texture: on a wider
@@ -483,7 +486,9 @@ X86_FUNC(sub_000D90F0) {
     ApplyDrawDistance();
     Pillarbox();
     ApplyAspect();
+    const uint32_t clock = ctx.ecx;
     __imp__sub_000D90F0(ctx, base);
+    pgr2::BlurStep(clock);
     ApplyFov();
 }
 
@@ -731,7 +736,10 @@ X86_FUNC(sub_0017FCC0) {
     // PGR2_FLARES=1 (experiment): 0x291A27 -1, so the flare pass runs in camera mode 12 as in the other views
     static const bool flares = std::getenv("PGR2_FLARES") != nullptr;
     if (flares) kernel::G<uint8_t>(0x291A27) = 0xFF;
+    const uint32_t view = ctx.ecx;
+    pgr2::ViewBegins(view);
     __imp__sub_0017FCC0(ctx, base);
+    pgr2::ViewDrawn(ctx, view);
 }
 
 // the system link session's teardown (0x165AF0, ecx the session): XNET_TRACE=1 logs who ends it, with the guest stack

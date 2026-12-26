@@ -694,11 +694,16 @@ X86_FUNC(sub_00021CD0) {
     __imp__sub_00021CD0(ctx, base);
 }
 
-// the gate before a car's flares (0x1C9C0, ecx the car): PGR2_FLARE_LOG=1 logs its inputs, the first 20 calls
+// the gate before a car's flares, smoke, tracks and sparks (0x1C9C0, ecx the car; al): shut for a ghost that does not
+// show. PGR2_FLARE_LOG=1 logs its inputs, the first 20 calls
+namespace pgr2 {
+bool HidesEffects(uint32_t car);  // src/game/ghosts.cpp
+}
 X86_EXTERN_FUNC(__imp__sub_0001C9C0);
 X86_FUNC(sub_0001C9C0) {
     uint32_t car = ctx.ecx;
     __imp__sub_0001C9C0(ctx, base);
+    if ((ctx.eax & 0xFF) && pgr2::HidesEffects(car)) ctx.eax &= ~0xFFu;
     static const bool log = std::getenv("PGR2_FLARE_LOG") != nullptr;
     static std::atomic<int> n{0};
     if (!log || n++ >= 20) return;

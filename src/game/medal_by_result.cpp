@@ -339,6 +339,15 @@ int KudosTotal() {
     return sum;
 }
 
+// the open chain, not booked yet, as the HUD shows it under the sum (0xE50ED): its kudos, those of a slide and the like still
+// going on among them (0xD9D30), and what the chain adds. Over the finish line it is booked before the evaluation
+int KudosOpen() {
+    uint32_t k = Car(0) + 0x2294;
+    int open = 0, chain = I(k + 0x144);
+    for (uint32_t part : {0x80, 0xC8, 0xE8, 0x108, 0x128}) open += int(F(k + part) + 0.5f);
+    return chain < 2 ? open : int(float(open) * (float(chain - 1) * F(0x39B04C) + 1.0f));
+}
+
 // one on one: the seconds behind, from when both came to the player's last checkpoint; at least the time since the
 // opponent came to the next one, or finished
 double GapBehind(int opponent) {
@@ -423,9 +432,9 @@ void Standing() {
         if (g.now < best) g.next = g.now + 1;
         g.goal = Goal(g.next ? g.next : g.now);
     } else if (by == kKudos) {
-        // a clean race's kudos and one for each second left among them, as at the finish
+        // the open chain's, a clean race's and one for each second left among them, as at the finish
         double used = Limit(g.level) - Left();
-        int kudos = KudosTotal() + CleanSoFar();
+        int kudos = KudosTotal() + KudosOpen() + CleanSoFar();
         g.now = best;
         while (g.now > 1 && kudos + int((Limit(g.now) - used) / 1000.0 + 0.5) < Goal(g.now)) g.now--;
         if (g.now < best) g.next = g.now + 1;
@@ -688,12 +697,23 @@ X86_FUNC(sub_0015AE60) {
     if (goal) ctx.eax = GoalText(ctx.eax);
 }
 
+namespace {
+void CallThis(X86Context& ctx, uint32_t fn, uint32_t self, std::initializer_list<uint32_t> args) {
+    const uint32_t ecx = ctx.ecx;
+    ctx.ecx = self;
+    CallGuest(ctx, fn, args);
+    ctx.ecx = ecx;
+}
+}  // namespace
+
 // the evaluation, ecx R, one argument: the race was left
 X86_EXTERN_FUNC(__imp__sub_000F2650);
 X86_FUNC(sub_000F2650) {
     bool left = (R32(ctx.esp + 4) & 0xFF) != 0;
     g_hot.over = true;
     if (!g.on || left) return __imp__sub_000F2650(ctx, base);
+    // a chain still open over the line runs out just about now: it counts, as the HUD had it
+    if (WinsBy() == kKudos && FinishTime(0) && F(Car(0) + kKudosOf + 0x80) > 0) CallThis(ctx, 0xECC10, Car(0) + kKudosOf, {});
     BeforeResult();
     uint8_t forced = B(R + 0x6D3);
     if (g.force) {
@@ -724,13 +744,6 @@ void RaceGhosts(Do act) {
         const uint32_t ghost = kGhosts + 0x30 + i * 0x34;
         if ((B(ghost) & kUsed) && B(ghost + 4) == 2) act(i, kernel::G<uint8_t>(ghost), int(kernel::G<int8_t>(ghost + 1)));
     }
-}
-
-void CallThis(X86Context& ctx, uint32_t fn, uint32_t self, std::initializer_list<uint32_t> args) {
-    const uint32_t ecx = ctx.ecx;
-    ctx.ecx = self;
-    CallGuest(ctx, fn, args);
-    ctx.ecx = ecx;
 }
 }  // namespace
 

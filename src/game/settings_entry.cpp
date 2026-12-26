@@ -36,6 +36,7 @@ extern bool skip_intro, dlc, hide_hud;
 extern uint32_t race_fps;
 void RaiseFrameCap();
 extern uint32_t fov_percent, draw_distance_percent;
+extern uint32_t motion_blur;
 
 namespace {
 
@@ -246,6 +247,10 @@ const std::vector<Row> kGame = {
      [] { return Choices{u"75%", u"90%", u"100%", u"110%", u"125%", u"150%"}; },
      [] { return Nearest(kFov, fov_percent); },
      [](uint32_t i) { fov_percent = kFov[i]; }},
+    {u"Motion Blur", u"Of the streets rushing by. Your car, mirror and HUD stay sharp.",
+     [] { return Choices{u"Off", u"Low", u"Medium", u"High"}; },
+     [] { return std::min<uint32_t>(motion_blur, 3); },
+     [](uint32_t i) { motion_blur = i; }},
     {u"Race HUD", u"Hide the race HUD for screenshots and replays.",
      [] { return Choices{u"Shown", u"Hidden"}; },
      [] { return uint32_t(hide_hud); },

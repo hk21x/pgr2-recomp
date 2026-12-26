@@ -16,6 +16,7 @@ extern uint32_t fov_percent, draw_distance_percent;
 std::vector<achievements::Def> AchievementSet();    // src/game/achievement_set.cpp
 void WheelFeel(input::WheelFeel& feel);             // src/game/wheel_feel.cpp
 float MusicLevel();                                 // src/game/hooks.cpp
+extern bool medal_by_result;
 }
 
 namespace pgr2 {
@@ -42,6 +43,7 @@ constexpr void (*LoadOld)(const void*) = nullptr;
 void Init() {
     if (const char* e = std::getenv("PGR2_SKIP_INTRO"); e && *e == '1') pgr2::skip_intro = true;
     if (const char* e = std::getenv("PGR2_DLC"); e && *e == '1') pgr2::dlc = true;
+    if (const char* e = std::getenv("PGR2_MEDAL")) pgr2::medal_by_result = *e == '1';
     if (const char* e = std::getenv("PGR2_HIDE_HUD"); e && *e == '1') pgr2::hide_hud = true;
     if (const char* e = std::getenv("PGR2_FOV")) pgr2::fov_percent = uint32_t(std::atoi(e));
     if (const char* e = std::getenv("PGR2_DRAW")) pgr2::draw_distance_percent = uint32_t(std::atoi(e));
@@ -52,6 +54,7 @@ void Init() {
 
 namespace pgr2 {
 uint32_t race_fps = 30;  // the frame rate of races, 30 as on the console (src/game/hooks.cpp)
+bool medal_by_result = false;  // no difficulty choice, the medal by what was reached (src/game/medal_by_result.cpp)
 bool skip_intro = false;  // no intro movies at start (src/game/hooks.cpp)
 bool hide_hud = false;    // no race HUD, for screenshots (src/game/hooks.cpp)
 uint32_t fov_percent = 100;  // the race cameras' field of view, percent of the console's (src/game/hooks.cpp)
@@ -74,6 +77,8 @@ const app::GameInfo app::kGame = {
     .images = {{"default.xbe", "PGR2"}},  // each recompiled xbe and its exe, for title launches
     // game settings kept in the settings file
     .options = {{"skip_intro", &pgr2::skip_intro, nullptr, "Skip intro movies", "At the next start."},
+                {"medal_by_result", &pgr2::medal_by_result, nullptr, "Medal by result",
+                 "No difficulty choice in Kudos World Series and Arcade: the medal for what you reached. From the next race."},
                 {"hide_hud", &pgr2::hide_hud, nullptr, "Hide the race HUD", "For screenshots and replays; at once."},
                 {"fov_percent", nullptr, &pgr2::fov_percent, "Race camera field of view (%)",
                  "100 is the console's; 50 to 200, at once."},

@@ -34,6 +34,7 @@ namespace pgr2 {
 
 extern bool skip_intro, dlc, hide_hud;
 extern uint32_t race_fps;
+extern bool medal_by_result;
 void RaiseFrameCap();
 extern uint32_t fov_percent, draw_distance_percent;
 
@@ -231,6 +232,10 @@ const std::vector<Row> kDisplay = {
 };
 
 const std::vector<Row> kGame = {
+    {u"Medal", u"By Result: no difficulty choice, you earn what you reach. Next race on.",
+     [] { return Choices{u"By Difficulty", u"By Result"}; },
+     [] { return uint32_t(medal_by_result); },
+     [](uint32_t i) { medal_by_result = i != 0; }},
     {u"Race Frame Rate", u"Next start. Same physics. Above 60, busy streets can dip.",
      [] { return Choices{u"30", u"60", u"90", u"120", u"144"}; },
      [] { return Nearest(kRaceFps, race_fps); },

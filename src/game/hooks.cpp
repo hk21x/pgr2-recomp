@@ -617,6 +617,10 @@ X86_FUNC(sub_00116C20) {
 // PGR2_WEATHER=N (test): the race's weather (0x383184: 0 clear, 2 overcast), set after the roll as night is
 // PGR2_CAR=N (test): player 1 drives car N (the car table 0x3109F0, 0x270 bytes from 0x3109F4; the players' cars at
 // 0x39B318 + player x 0x2498, which 0x17C50 reads when it builds the car)
+namespace pgr2 {
+void MedalRaceSetup();  // src/game/medal_by_result.cpp
+void MedalGrid();
+}
 X86_EXTERN_FUNC(__imp__sub_000F14E0);
 X86_FUNC(sub_000F14E0) {
     static const long route = [] {
@@ -625,6 +629,7 @@ X86_FUNC(sub_000F14E0) {
         if (r >= 0) LOGR("pgr2: PGR2_ROUTE=%ld, every race on that route", r);
         return r;
     }();
+    pgr2::MedalRaceSetup();
     // race setup (ecx the race object 0x383178) works from its event, [ecx+0x20] into the event table 0x33BEAC (0x68
     // bytes each, the route at +0x10 as the frontend's 0x52262 sets it); the route 0x383180 and its city 0x38317C (the
     // route table's first dword, 0x30DEA4 + route x 0x20) as 0x522AB sets them
@@ -643,6 +648,7 @@ X86_FUNC(sub_000F14E0) {
     }();
     if (car >= 0 && uint32_t(car) < kernel::R32(0x3109F0) && !kernel::G<uint8_t>(ctx.ecx + 0x6D4)) kernel::W32(0x39B318, uint32_t(car));
     __imp__sub_000F14E0(ctx, base);
+    pgr2::MedalGrid();
     if (car >= 0) LOGR("pgr2: player 1's car %u", kernel::R32(0x39B318));
     if (route >= 0) LOGR("pgr2: race setup on route %u, city %u", kernel::R32(0x383180), kernel::R32(0x38317C));
     static const bool night = [] {
